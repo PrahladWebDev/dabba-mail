@@ -56,7 +56,7 @@
 <tr><td><code>DELETE /api/inbox/:name</code></td><td>Empties the inbox. Send the header <code>X-Dabba: 1</code></td></tr>
 </table></div>
 <h2>Limits</h2>
-<ul><li>240 requests a minute for each IP address. Over that you get <code>429</code>.</li><li>{{PERBOX}} mails in each inbox. The oldest goes first.</li><li>{{MAXMB}} MB for each mail. Attachments are listed but not stored.</li><li>Everything is deleted after {{HOURS}} hours, or sooner if the service is very busy.</li></ul>
+<ul><li>240 requests a minute for each IP address. Over that you get <code>429</code>.</li><li>{{PERBOX}} mails in each inbox. The oldest goes first.</li><li>{{MAXMB}} MB for each mail. Attachments are listed but not stored.</li><li>Everything is deleted after {{KEEP}}, or sooner if the service is very busy.</li></ul>
 <p>The code is a best guess. If your mail is unusual, read <code>text</code> yourself. Don't send real customer data here, because every inbox is public.</p>
 </main>
 <footer><div class="wrap">

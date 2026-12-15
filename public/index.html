@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dabba Mail: a throwaway inbox for testing</title>
-<meta name="description" content="Get a working email address in one tap. Mail and OTPs arrive live and delete themselves after {{HOURS}} hours. No sign-up.">
+<meta name="description" content="Get a working email address in one tap. Mail and OTPs arrive live and delete themselves after {{KEEP}}. No sign-up.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dabba Mail">
 <meta property="og:title" content="Dabba Mail: a throwaway inbox for testing">
-<meta property="og:description" content="Get a working email address in one tap. Mail and OTPs arrive live and delete themselves after {{HOURS}} hours. No sign-up.">
+<meta property="og:description" content="Get a working email address in one tap. Mail and OTPs arrive live and delete themselves after {{KEEP}}. No sign-up.">
 <meta property="og:url" content="{{URL}}/">
 <meta property="og:image" content="{{URL}}/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -51,7 +51,7 @@
     <ol>
       <li><h3>Copy an address</h3><p>Take the random one, or choose your own name. There is nothing to sign up for.</p></li>
       <li><h3>Use it anywhere</h3><p>Paste it into a sign-up form, or send your own app's mail to it.</p></li>
-      <li><h3>Read and forget</h3><p>Mail arrives live, with its OTP ready to copy. After {{HOURS}} hours it is gone.</p></li>
+      <li><h3>Read and forget</h3><p>Mail arrives live, with its OTP ready to copy. After {{KEEP}} it is gone.</p></li>
     </ol>
   </section>
 </main>
@@ -71,7 +71,7 @@
   <div class="checks">
     <h2>What happens to each mail</h2>
     <dl>
-      <dt>Text, design and headers</dt><dd class="yes">Kept for {{HOURS}} hours</dd>
+      <dt>Text, design and headers</dt><dd class="yes">Kept for {{KEEP}}</dd>
       <dt>OTP code and links</dt><dd class="yes">Picked out for you</dd>
       <dt>Images and tracking pixels</dt><dd>Removed</dd>
       <dt>Scripts and forms</dt><dd>Removed</dd>
@@ -84,7 +84,7 @@
     <details><summary>Why did my mail not arrive?</summary><p>Check the spelling first. Many large websites block throwaway addresses, and some mail servers wait a few minutes before they try again.</p></details>
     <details><summary>Why can't I open attachments?</summary><p>Anyone can send a file to any inbox here, including a virus. So files are never stored, and only their name and size are shown.</p></details>
     <details><summary>Can I send or reply?</summary><p>No. Dabba Mail only receives, so nobody can use it to send spam.</p></details>
-    <details><summary>Can a deleted mail come back?</summary><p>No. Deleted means deleted, and that includes mail older than {{HOURS}} hours.</p></details>
+    <details><summary>Can a deleted mail come back?</summary><p>No. Deleted means deleted, and that includes mail older than {{KEEP}}.</p></details>
   </div>
 </section>
 <footer><div class="wrap">

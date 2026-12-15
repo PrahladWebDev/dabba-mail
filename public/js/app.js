@@ -18,7 +18,7 @@ async function copy(text, button, done) {
   catch { const t = el('textarea', { readonly: '' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) { hint('Could not copy. Select the text and copy it yourself.', true); return; } }
   const was = button.dataset.label ||= button.textContent; button.textContent = done; clearTimeout(button.timer); button.timer = setTimeout(() => { button.textContent = was; }, 1600);
 }
-const when = (at) => { const s = Math.max(0, (Date.now() - at) / 1000); return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`; };
+const when = (at) => { const s = Math.max(0, (Date.now() - at) / 1000); return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)} min` : s < 172800 ? `${Math.floor(s / 3600)} h` : `${Math.floor(s / 86400)} days`; };
 const size = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`);
 
 function fit() { const i = $('name'); if (!CSS.supports('field-sizing', 'content')) i.style.width = `${Math.max(4, i.value.length + 1)}ch`; }
@@ -67,9 +67,9 @@ function drawMail(m) {
   tabs.append(...buttons, del);
   let otp = null;
   if (m.code) { const c = el('button', { class: 'btn', type: 'button', text: 'Copy code' }); c.addEventListener('click', () => copy(m.code, c, 'Copied')); otp = el('div', { class: 'otp' }, el('span', { text: 'Your code' }), el('b', { text: m.code }), c); }
-  const left = Math.max(0, m.expiresAt - Date.now()), hrs = Math.ceil(left / 3_600_000);
+  const left = Math.max(0, m.expiresAt - Date.now()), hrs = Math.ceil(left / 3_600_000), rest = hrs >= 48 ? `${Math.round(hrs / 24)} days` : `${hrs} ${hrs === 1 ? 'hour' : 'hours'}`;
   r.replaceChildren(back, el('h2', { text: m.subject }), el('p', { class: 'meta' }, el('span', { class: `face ${tint(m.from.address)}`, 'aria-hidden': 'true', text: [...(m.from.name || m.from.address).replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase() }), el('b', { text: m.from.name || m.from.address }), m.from.name ? ` ${m.from.address}` : ''),
-    el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${hrs} ${hrs === 1 ? 'hour' : 'hours'}.` }), ...(otp ? [otp] : []), tabs, view,
+    el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${rest}.` }), ...(otp ? [otp] : []), tabs, view,
     ...(m.files.length ? [el('ul', { class: 'files' }, ...m.files.map((f) => el('li', {}, el('b', { text: f.name }), ` ${size(f.size)}`)), el('li', { class: 'note', text: 'Files are never saved here, because anyone could send a virus. Use your real inbox if you need them.' }))] : []));
   buttons[0].click();
 }
