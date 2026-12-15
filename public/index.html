@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dabba Mail: a throwaway inbox for testing</title>
+<meta name="description" content="Get a working email address in one tap. Mail and OTPs arrive live and delete themselves after {{HOURS}} hours. No sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dabba Mail">
+<meta property="og:title" content="Dabba Mail: a throwaway inbox for testing">
+<meta property="og:description" content="Get a working email address in one tap. Mail and OTPs arrive live and delete themselves after {{HOURS}} hours. No sign-up.">
+<meta property="og:url" content="{{URL}}/">
+<meta property="og:image" content="{{URL}}/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#cfe3f1">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script src="/socket.io/socket.io.min.js" defer></script>
+<script type="module" src="/js/app.js"></script>
+</head>
+<body data-domain="{{DOMAIN}}" data-hours="{{HOURS}}">
+<header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/docs">For developers</a><a href="/about">About</a></nav></header>
+<main>
+  <section class="letter" aria-label="Your address">
+    <div class="to">
+      <label for="name">Your throwaway address</label>
+      <form id="addr" autocomplete="off"><input id="name" name="name" maxlength="40" spellcheck="false" autocapitalize="none" autocorrect="off" aria-describedby="hint"><span class="at">@{{DOMAIN}}</span></form>
+      <div class="acts"><button id="copy" class="btn main" type="button">Copy address</button><button id="fresh" class="btn" type="button">New address</button></div>
+      <p id="hint" role="status"></p>
+    </div>
+    <div class="stamp" aria-hidden="true"><img src="/img/icon.svg" alt="" width="62" height="62"><span>{{HOURS}} hours</span></div>
+    <p class="warn">Inboxes are public. Anyone who types this address can read its mail, so never use it for an account you want to keep.</p>
+  </section>
+  <section class="desk" id="desk">
+    <div class="list">
+      <div class="listhead"><h1>Inbox</h1><span id="live" class="live">Connecting</span><button id="clear" class="link" type="button" hidden>Delete all</button></div>
+      <ul id="mails"></ul>
+      <div id="empty" class="empty"><h2>Waiting for mail</h2><p>Use the address above on any sign-up form. New mail shows up here by itself, usually within a few seconds.</p><p>Some websites refuse throwaway addresses.</p></div>
+    </div>
+    <article id="reader" class="reader" tabindex="-1"><p class="none">Pick a mail to read it.</p></article>
+  </section>
+  <noscript><p class="warn">This page needs JavaScript. You can still read mail through the API: see For developers.</p></noscript>
+</main>
+<footer>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a>. Report abuse to <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a>.</footer>
+</body>
+</html>

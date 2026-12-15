@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About Dabba Mail</title>
+<meta name="description" content="What Dabba Mail keeps, what it blocks and how to report abuse.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dabba Mail">
+<meta property="og:title" content="About Dabba Mail">
+<meta property="og:description" content="What Dabba Mail keeps, what it blocks and how to report abuse.">
+<meta property="og:url" content="{{URL}}/about">
+<meta property="og:image" content="{{URL}}/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#cfe3f1">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-domain="{{DOMAIN}}" data-hours="{{HOURS}}">
+<header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/docs">For developers</a><a href="/about">About</a></nav></header>
+<main class="text">
+<h1>About Dabba Mail</h1>
+<p>A dabba is a lunch box: handy, reused and empty by the end of the day. This is the same idea for email. It was made for developers who test sign-up forms, OTPs and email templates.</p>
+<h2>Inboxes are public</h2>
+<p>There are no passwords. Whoever types a name can read that inbox and delete its mail. The random addresses are hard to guess, but they are not private storage. Never use one for a bank, a main account or anything you may need to recover later.</p>
+<h2>What is kept</h2>
+<ul><li>Each mail's text, cleaned design, headers and attachment names, for up to {{HOURS}} hours.</li><li>Attachments themselves are never saved.</li><li>No accounts, cookies or trackers. Your browser remembers the last address you used, on your device only.</li><li>The web server writes ordinary access logs, which include IP addresses.</li></ul>
+<h2>What is blocked</h2>
+<ul><li>This service only receives mail. It cannot send, reply or forward.</li><li>Scripts, forms and images inside mails are removed, so senders cannot see that you opened one.</li></ul>
+<h2>Rules</h2>
+<p>Don't use it for fraud, harassment, or to get around a ban or a limit on another website. Inboxes used for that are blocked.</p>
+<h2>Report abuse</h2>
+<p>Write to <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a> with the address involved. That inbox is private and only the owner reads it. Reports are deleted after {{HOURS}} hours like all other mail, so for anything urgent, use the contact details on <a href="https://prahladsingh.in" rel="noopener">prahladsingh.in</a>.</p>
+</main>
+<footer>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a>. Report abuse to <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a>.</footer>
+</body>
+</html>

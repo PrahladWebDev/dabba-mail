@@ -1,0 +1,117 @@
+const $ = (id) => document.getElementById(id);
+const DOMAIN = document.body.dataset.domain, HOURS = Number(document.body.dataset.hours), TITLE = document.title;
+const keep = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); } e.append(...kids.filter(Boolean)); return e; };
+const clean = (s) => s.trim().toLowerCase().split('@')[0].split('+')[0];
+
+let name = '', mails = [], current = null, seen = new Set(), turn = 0, unread = 0, socket = null;
+
+async function call(path, method = 'GET') {
+  let r; try { r = await fetch(`/api${path}`, { method, headers: method === 'DELETE' ? { 'X-Dabba': '1' } : {} }); } catch { throw new Error('You seem to be offline. Check your connection.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.hint || (r.status === 429 ? 'Too many requests. Wait a minute, then try again.' : r.status === 404 ? 'This mail is gone. It was deleted or it expired.' : 'The server has a problem right now. Try again in a minute.')), { status: r.status });
+  return d;
+}
+const hint = (text, bad = false) => { $('hint').textContent = text; $('hint').classList.toggle('bad', bad); };
+async function copy(text, button, done) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = el('textarea', { readonly: '' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) { hint('Could not copy. Select the text and copy it yourself.', true); return; } }
+  const was = button.dataset.label ||= button.textContent; button.textContent = done; clearTimeout(button.timer); button.timer = setTimeout(() => { button.textContent = was; }, 1600);
+}
+const when = (at) => { const s = Math.max(0, (Date.now() - at) / 1000); return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`; };
+const size = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+
+function fit() { const i = $('name'); if (!CSS.supports('field-sizing', 'content')) i.style.width = `${Math.max(4, i.value.length + 1)}ch`; }
+function title() { document.title = unread ? `(${unread}) ${TITLE}` : TITLE; }
+
+function drawList() {
+  $('empty').hidden = mails.length > 0; $('clear').hidden = mails.length === 0;
+  $('mails').replaceChildren(...mails.map((m) => {
+    const b = el('button', { class: `mail${seen.has(m.id) ? '' : ' new'}`, type: 'button', 'aria-current': String(current?.id === m.id) },
+      el('span', { class: 'who', text: m.from.name || m.from.address }), el('span', { class: 'when', text: when(m.at) }), el('span', { class: 'sub', text: m.subject }),
+      m.code ? el('span', { class: 'code', text: m.code }) : el('span', { class: 'pre', text: m.preview }));
+    b.addEventListener('click', () => read(m.id)); return el('li', {}, b);
+  }));
+}
+/** Plain text with clickable http links. Built from text nodes, so mail content can never become HTML. */
+function linked(text) {
+  const box = el('div', { class: 'body' }); let at = 0;
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"']+/g)) {
+    const url = m[0].replace(/[).,;:!?\]]+$/, ''); box.append(text.slice(at, m.index));
+    let ok = false; try { ok = /^https?:$/.test(new URL(url).protocol); } catch { /* not a real link */ }
+    box.append(ok ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer nofollow', text: url }) : url); at = m.index + url.length;
+  }
+  box.append(text.slice(at)); return box;
+}
+function drawMail(m) {
+  const r = $('reader'), view = el('div'), tabs = el('div', { class: 'tabs', role: 'tablist' });
+  const back = el('button', { class: 'link back', type: 'button', text: 'Back to inbox' }); back.addEventListener('click', closeMail);
+  const show = {
+    Text: () => m.text.trim() ? linked(m.text) : el('p', { class: 'note', text: 'This mail has no text.' }),
+    Original: () => el('div', {}, el('p', { class: 'note', text: 'Images, forms and scripts are removed. Check where a link goes before you open it.' }), el('iframe', { title: 'Original mail', sandbox: 'allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer', src: `/api/inbox/${name}/${m.id}/html` })),
+    Headers: () => el('div', { class: 'body raw', text: m.headers || 'No headers.' })
+  };
+  const buttons = Object.keys(show).filter((k) => k !== 'Original' || m.hasHtml).map((k) => {
+    const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', text: k });
+    b.addEventListener('click', () => { buttons.forEach((x) => x.setAttribute('aria-selected', String(x === b))); view.replaceChildren(show[k]()); }); return b;
+  });
+  const del = el('button', { class: 'link', type: 'button', text: 'Delete' });
+  del.addEventListener('click', async () => { del.disabled = true; try { await call(`/inbox/${name}/${m.id}`, 'DELETE'); } catch (e) { if (e.status !== 404) { hint(e.message, true); del.disabled = false; return; } } mails = mails.filter((x) => x.id !== m.id); closeMail(); });
+  tabs.append(...buttons, del);
+  let otp = null;
+  if (m.code) { const c = el('button', { class: 'btn', type: 'button', text: 'Copy code' }); c.addEventListener('click', () => copy(m.code, c, 'Copied')); otp = el('div', { class: 'otp' }, el('span', { text: 'Your code' }), el('b', { text: m.code }), c); }
+  const left = Math.max(0, m.expiresAt - Date.now()), hrs = Math.ceil(left / 3_600_000);
+  r.replaceChildren(back, el('h2', { text: m.subject }), el('p', { class: 'meta' }, el('b', { text: m.from.name || m.from.address }), m.from.name ? ` ${m.from.address}` : ''),
+    el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${hrs} ${hrs === 1 ? 'hour' : 'hours'}.` }), ...(otp ? [otp] : []), tabs, view,
+    ...(m.files.length ? [el('ul', { class: 'files' }, ...m.files.map((f) => el('li', { text: `${f.name} (${size(f.size)})` })), el('li', { class: 'note', text: 'Attachments are listed but not saved.' }))] : []));
+  buttons[0].click();
+}
+function closeMail() { current = null; $('desk').classList.remove('reading'); $('reader').replaceChildren(el('p', { class: 'none', text: 'Pick a mail to read it.' })); drawList(); }
+async function read(id) {
+  const me = ++turn;
+  try { const m = await call(`/inbox/${name}/${id}`); if (me !== turn) return; current = m; seen.add(id); drawMail(m); $('desk').classList.add('reading'); drawList(); if (matchMedia('(max-width: 800px)').matches) $('reader').scrollIntoView({ block: 'start' }); hint(''); }
+  catch (e) { if (me !== turn) return; hint(e.message, true); if (e.status === 404) load(); }
+}
+async function load() {
+  const mine = name;
+  try { const d = await call(`/inbox/${mine}`); if (mine !== name) return; const gone = current && !d.mails.some((m) => m.id === current.id); mails = d.mails; if (gone) closeMail(); else drawList(); return true; }
+  catch (e) { if (mine === name) hint(e.message, true); return false; }
+}
+async function open(next, push = true) {
+  const n = clean(next);
+  if (!/^[a-z0-9](?:[a-z0-9]|[._-](?=[a-z0-9])){2,39}$/.test(n)) { hint('Use 3 to 40 letters, numbers, dots or dashes.', true); $('name').value = name; fit(); return; }
+  if (n === name) { $('name').value = n; fit(); load(); return; }
+  const before = name; name = n; turn++; mails = []; seen = new Set(); unread = 0; title(); $('name').value = n; fit(); hint(''); closeMail();
+  const ok = await load(); if (name !== n) return;
+  if (!ok && $('hint').textContent.includes('not available') && before) { const why = $('hint').textContent; await open(before, false); hint(why, true); return; }
+  keep.set('dabba-last', n); socket?.emit('watch', n);
+  if (push && location.pathname !== `/i/${n}`) history.pushState(null, '', `/i/${n}`);
+}
+async function fresh() { try { await open((await call('/random')).name); } catch (e) { hint(e.message, true); } }
+
+$('addr').addEventListener('submit', (e) => { e.preventDefault(); $('name').blur(); });
+$('name').addEventListener('input', fit);
+$('name').addEventListener('change', () => open($('name').value));
+$('copy').addEventListener('click', async () => { if (clean($('name').value) !== name) await open($('name').value); if (name) copy(`${name}@${DOMAIN}`, $('copy'), 'Copied'); });
+$('fresh').addEventListener('click', fresh);
+$('clear').addEventListener('click', async () => {
+  const b = $('clear'); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to delete all'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Delete all'; }, 3000); return; }
+  try { await call(`/inbox/${name}`, 'DELETE'); mails = []; closeMail(); } catch (e) { hint(e.message, true); }
+});
+window.addEventListener('popstate', () => { const p = location.pathname.match(/^\/i\/([^/]+)$/); if (p) open(decodeURIComponent(p[1]), false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { unread = 0; title(); if (name) load(); } });
+setInterval(() => { if (!document.hidden && mails.length) { mails = mails.filter((m) => Date.now() - m.at < HOURS * 3_600_000); drawList(); } }, 60_000);
+
+function connect() {
+  if (typeof io !== 'function') { $('live').textContent = 'Checks every 10 seconds'; setInterval(() => !document.hidden && name && load(), 10_000); return; }
+  socket = io({ transports: ['websocket', 'polling'] });
+  socket.on('connect', () => { $('live').textContent = 'Live'; $('live').classList.add('on'); if (name) { socket.emit('watch', name); load(); } });
+  const off = () => { $('live').textContent = 'Reconnecting'; $('live').classList.remove('on'); };
+  socket.on('disconnect', off); socket.on('connect_error', off);
+  socket.on('mail', (m) => { if (mails.some((x) => x.id === m.id)) return; mails.unshift(m); if (document.hidden) { unread++; title(); } drawList(); });
+  socket.on('changed', load);
+}
+window.addEventListener('DOMContentLoaded', connect);
+if (document.readyState !== 'loading') { window.removeEventListener('DOMContentLoaded', connect); connect(); }
+const asked = location.pathname.match(/^\/i\/([^/]+)$/), last = keep.get('dabba-last'); let start = ''; try { start = asked ? decodeURIComponent(asked[1]) : last || ''; } catch { /* broken link */ }
+(start ? open(start, false).then(() => { if (!name) fresh(); }) : fresh());

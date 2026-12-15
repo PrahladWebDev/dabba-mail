@@ -1,0 +1,40 @@
+name: Test and deploy
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+        env: { TEST_REDIS_PORT: 6379 }
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            set -e
+            cd /var/www/projects/dabba-mail
+            git pull --ff-only origin main
+            npm ci --omit=dev
+            pm2 startOrReload deploy/ecosystem.config.cjs --update-env
+            pm2 save
+            sleep 4
+            curl -fsS http://127.0.0.1:4220/api/health

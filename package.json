@@ -1,0 +1,32 @@
+{
+  "name": "dabba-mail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Throwaway inboxes for testing signup emails and OTPs. Receives real mail, shows it live, deletes it after 24 hours.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "send": "node scripts/send-test.js",
+    "admin": "node scripts/admin.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^8.3.1",
+    "ioredis": "^6.2.0",
+    "mailparser": "^3.15.5",
+    "sanitize-html": "^2.18.2",
+    "smtp-server": "^3.21.12",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "nodemailer": "^10.6.7",
+    "socket.io-client": "^4.8.4"
+  }
+}

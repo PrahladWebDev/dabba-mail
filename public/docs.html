@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>For developers: test signup emails with Dabba Mail</title>
+<meta name="description" content="Read inboxes from your automated tests. Wait for a mail and get its OTP code with one request. No key needed.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dabba Mail">
+<meta property="og:title" content="For developers: test signup emails with Dabba Mail">
+<meta property="og:description" content="Read inboxes from your automated tests. Wait for a mail and get its OTP code with one request. No key needed.">
+<meta property="og:url" content="{{URL}}/docs">
+<meta property="og:image" content="{{URL}}/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#cfe3f1">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body data-domain="{{DOMAIN}}" data-hours="{{HOURS}}">
+<header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/docs">For developers</a><a href="/about">About</a></nav></header>
+<main class="text">
+<h1>Test sign-up emails without a real inbox</h1>
+<p>Send your app's mail to any name at <b>{{DOMAIN}}</b>, then read it with a plain HTTP request. No key, no sign-up.</p>
+<h2>Wait for a mail and get the code</h2>
+<pre><code>curl "{{URL}}/api/inbox/my-test-inbox/wait?timeout=30"</code></pre>
+<p>This answers at once if a mail is already there. Otherwise it waits, up to 55 seconds, and returns <code>408</code> if nothing came. The reply includes the detected code and every link:</p>
+<pre><code>{
+  "id": "Xk2v9QpLm3aB",
+  "from": { "name": "Your App", "address": "hello@yourapp.com" },
+  "subject": "Confirm your email address",
+  "code": "482913",
+  "links": ["https://yourapp.com/verify?token=abc123"],
+  "text": "Your verification code is 482913..."
+}</code></pre>
+<h2>In a Playwright test</h2>
+<pre><code>test('user can sign up', async ({ page, request }) => {
+  const { name, address } = await (await request.get('{{URL}}/api/random')).json();
+
+  await page.goto('/signup');
+  await page.getByLabel('Email').fill(address);
+  await page.getByRole('button', { name: 'Sign up' }).click();
+
+  const mail = await (await request.get(`{{URL}}/api/inbox/${name}/wait?timeout=45`)).json();
+  await page.getByLabel('Code').fill(mail.code);
+});</code></pre>
+<p>Use a new random address in every test, so old mail never gets in the way.</p>
+<h2>All requests</h2>
+<div class="scroll"><table>
+<tr><th>Request</th><th>What it does</th></tr>
+<tr><td><code>GET /api/random</code></td><td>Makes a hard-to-guess address</td></tr>
+<tr><td><code>GET /api/inbox/:name</code></td><td>Lists the mails, newest first</td></tr>
+<tr><td><code>GET /api/inbox/:name/wait</code></td><td>Waits for a mail. Options: <code>timeout</code> in seconds, and <code>after</code> with a mail id to get the next one</td></tr>
+<tr><td><code>GET /api/inbox/:name/:id</code></td><td>Reads one mail in full, with headers</td></tr>
+<tr><td><code>DELETE /api/inbox/:name/:id</code></td><td>Deletes one mail. Send the header <code>X-Dabba: 1</code></td></tr>
+<tr><td><code>DELETE /api/inbox/:name</code></td><td>Empties the inbox. Send the header <code>X-Dabba: 1</code></td></tr>
+</table></div>
+<h2>Limits</h2>
+<ul><li>240 requests a minute for each IP address. Over that you get <code>429</code>.</li><li>{{PERBOX}} mails in each inbox. The oldest goes first.</li><li>{{MAXMB}} MB for each mail. Attachments are listed but not stored.</li><li>Everything is deleted after {{HOURS}} hours, or sooner if the service is very busy.</li></ul>
+<p>The code is a best guess. If your mail is unusual, read <code>text</code> yourself. Don't send real customer data here, because every inbox is public.</p>
+</main>
+<footer>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a>. Report abuse to <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a>.</footer>
+</body>
+</html>
