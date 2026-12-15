@@ -49,11 +49,23 @@ function linked(text) {
   }
   box.append(text.slice(at)); return box;
 }
+/** Splits a reply into the new text and the old conversation that mail apps add below it. */
+function splitReply(text) {
+  const t = text.replace(/\r\n/g, '\n');
+  const starts = [/(?:^|\n)[^\S\n]*On [^\n]{6,200}(?:\n[^\n]{0,160})?\bwrote:[^\S\n]*\n(?=\s*(?:>|$))/, /(?:^|\n)-{2,} ?Original Message ?-{2,}/i, /(?:^|\n)>[^\n]*(?:\n(?:>[^\n]*|[^\S\n]*))*$/]
+    .map((x) => t.search(x)).filter((i) => i >= 0);
+  const at = starts.length ? Math.min(...starts) : -1, fresh = at < 0 ? t : t.slice(0, at);
+  return fresh.trim() && at >= 0 ? [fresh.trimEnd(), t.slice(at).trim()] : [text, ''];
+}
+function textView(text) {
+  const [fresh, old] = splitReply(text); if (!old) return linked(text);
+  return el('div', {}, linked(fresh), el('details', { class: 'older' }, el('summary', { text: 'Show earlier messages' }), linked(old)));
+}
 function drawMail(m) {
   const r = $('reader'), view = el('div'), tabs = el('div', { class: 'tabs', role: 'tablist' });
   const back = el('button', { class: 'link back', type: 'button', text: 'Back to inbox' }); back.addEventListener('click', closeMail);
   const show = {
-    Text: () => m.text.trim() ? linked(m.text) : el('p', { class: 'note', text: 'This mail has no text.' }),
+    Text: () => m.text.trim() ? textView(m.text) : el('p', { class: 'note', text: 'This mail has no text.' }),
     Original: () => el('div', {}, el('p', { class: 'note', text: 'Images, forms and scripts are removed. Check where a link goes before you open it.' }), el('iframe', { title: 'Original mail', sandbox: 'allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer', src: `/api/inbox/${name}/${m.id}/html` })),
     Links: () => el('ul', { class: 'links' }, ...m.links.map((u) => { const c = el('button', { class: 'btn small', type: 'button', text: 'Copy' }); c.addEventListener('click', () => copy(u, c, 'Copied')); return el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener noreferrer nofollow', text: u }), c); })),
     Headers: () => el('div', { class: 'body raw', text: m.headers || 'No headers.' })
