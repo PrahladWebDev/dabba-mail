@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body data-domain="{{DOMAIN}}" data-hours="{{HOURS}}">
-<header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/docs">For developers</a><a href="/about">About</a></nav></header>
+<header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/docs">For developers</a><a href="/about" aria-current="page">About</a></nav></header>
 <main class="text">
 <h1>About Dabba Mail</h1>
 <p>A dabba is a lunch box: handy, reused and empty by the end of the day. This is the same idea for email. It was made for developers who test sign-up forms, OTPs and email templates.</p>
@@ -33,6 +33,10 @@
 <h2>Report abuse</h2>
 <p>Write to <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a> with the address involved. That inbox is private and only the owner reads it. Reports are deleted after {{HOURS}} hours like all other mail, so for anything urgent, use the contact details on <a href="https://prahladsingh.in" rel="noopener">prahladsingh.in</a>.</p>
 </main>
-<footer>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a>. Report abuse to <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a>.</footer>
+<footer><div class="wrap">
+  <div><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><p>Throwaway inboxes for people who build and test websites.</p></div>
+  <nav aria-label="Footer"><a href="/">Inbox</a><a href="/docs">For developers</a><a href="/about">About and rules</a></nav>
+  <div><p>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a></p><p>Report abuse: <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a></p></div>
+</div></footer>
 </body>
 </html>

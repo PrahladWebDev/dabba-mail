@@ -24,11 +24,17 @@ const size = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${Math.round(b / 1024)
 function fit() { const i = $('name'); if (!CSS.supports('field-sizing', 'content')) i.style.width = `${Math.max(4, i.value.length + 1)}ch`; }
 function title() { document.title = unread ? `(${unread}) ${TITLE}` : TITLE; }
 
+const tint = (s) => { let n = 0; for (const c of s) n = (n * 31 + c.codePointAt(0)) % 6; return `t${n}`; };
 function drawList() {
-  $('empty').hidden = mails.length > 0; $('clear').hidden = mails.length === 0;
-  $('mails').replaceChildren(...mails.map((m) => {
+  const any = mails.length > 0, q = $('find').value.trim().toLowerCase();
+  $('desk').classList.toggle('empty', !any); $('empty').hidden = any; $('clear').hidden = !any; $('find').hidden = mails.length < 2 && !q;
+  $('count').hidden = !any; $('count').textContent = mails.length;
+  const shown = q ? mails.filter((m) => `${m.from.name} ${m.from.address} ${m.subject} ${m.preview} ${m.code || ''}`.toLowerCase().includes(q)) : mails;
+  $('nofind').hidden = !any || shown.length > 0;
+  $('mails').replaceChildren(...shown.map((m) => {
+    const who = m.from.name || m.from.address;
     const b = el('button', { class: `mail${seen.has(m.id) ? '' : ' new'}`, type: 'button', 'aria-current': String(current?.id === m.id) },
-      el('span', { class: 'who', text: m.from.name || m.from.address }), el('span', { class: 'when', text: when(m.at) }), el('span', { class: 'sub', text: m.subject }),
+      el('span', { class: `face ${tint(m.from.address)}`, 'aria-hidden': 'true', text: [...who.replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase() }), el('span', { class: 'who', text: who }), el('span', { class: 'when', text: when(m.at) }), el('span', { class: 'sub', text: m.subject }),
       m.code ? el('span', { class: 'code', text: m.code }) : el('span', { class: 'pre', text: m.preview }));
     b.addEventListener('click', () => read(m.id)); return el('li', {}, b);
   }));
@@ -49,10 +55,11 @@ function drawMail(m) {
   const show = {
     Text: () => m.text.trim() ? linked(m.text) : el('p', { class: 'note', text: 'This mail has no text.' }),
     Original: () => el('div', {}, el('p', { class: 'note', text: 'Images, forms and scripts are removed. Check where a link goes before you open it.' }), el('iframe', { title: 'Original mail', sandbox: 'allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer', src: `/api/inbox/${name}/${m.id}/html` })),
+    Links: () => el('ul', { class: 'links' }, ...m.links.map((u) => { const c = el('button', { class: 'btn small', type: 'button', text: 'Copy' }); c.addEventListener('click', () => copy(u, c, 'Copied')); return el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener noreferrer nofollow', text: u }), c); })),
     Headers: () => el('div', { class: 'body raw', text: m.headers || 'No headers.' })
   };
-  const buttons = Object.keys(show).filter((k) => k !== 'Original' || m.hasHtml).map((k) => {
-    const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', text: k });
+  const buttons = Object.keys(show).filter((k) => (k !== 'Original' || m.hasHtml) && (k !== 'Links' || m.links.length)).map((k) => {
+    const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', text: k === 'Links' ? `Links (${m.links.length})` : k });
     b.addEventListener('click', () => { buttons.forEach((x) => x.setAttribute('aria-selected', String(x === b))); view.replaceChildren(show[k]()); }); return b;
   });
   const del = el('button', { class: 'link', type: 'button', text: 'Delete' });
@@ -61,12 +68,12 @@ function drawMail(m) {
   let otp = null;
   if (m.code) { const c = el('button', { class: 'btn', type: 'button', text: 'Copy code' }); c.addEventListener('click', () => copy(m.code, c, 'Copied')); otp = el('div', { class: 'otp' }, el('span', { text: 'Your code' }), el('b', { text: m.code }), c); }
   const left = Math.max(0, m.expiresAt - Date.now()), hrs = Math.ceil(left / 3_600_000);
-  r.replaceChildren(back, el('h2', { text: m.subject }), el('p', { class: 'meta' }, el('b', { text: m.from.name || m.from.address }), m.from.name ? ` ${m.from.address}` : ''),
+  r.replaceChildren(back, el('h2', { text: m.subject }), el('p', { class: 'meta' }, el('span', { class: `face ${tint(m.from.address)}`, 'aria-hidden': 'true', text: [...(m.from.name || m.from.address).replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase() }), el('b', { text: m.from.name || m.from.address }), m.from.name ? ` ${m.from.address}` : ''),
     el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${hrs} ${hrs === 1 ? 'hour' : 'hours'}.` }), ...(otp ? [otp] : []), tabs, view,
-    ...(m.files.length ? [el('ul', { class: 'files' }, ...m.files.map((f) => el('li', { text: `${f.name} (${size(f.size)})` })), el('li', { class: 'note', text: 'Attachments are listed but not saved.' }))] : []));
+    ...(m.files.length ? [el('ul', { class: 'files' }, ...m.files.map((f) => el('li', {}, el('b', { text: f.name }), ` ${size(f.size)}`)), el('li', { class: 'note', text: 'Files are never saved here, because anyone could send a virus. Use your real inbox if you need them.' }))] : []));
   buttons[0].click();
 }
-function closeMail() { current = null; $('desk').classList.remove('reading'); $('reader').replaceChildren(el('p', { class: 'none', text: 'Pick a mail to read it.' })); drawList(); }
+function closeMail() { current = null; $('desk').classList.remove('reading'); $('reader').replaceChildren(el('div', { class: 'none' }, el('img', { src: '/img/waiting.svg', alt: '', width: '220', height: '150' }), el('p', { text: 'Pick a mail to read it.' }))); drawList(); }
 async function read(id) {
   const me = ++turn;
   try { const m = await call(`/inbox/${name}/${id}`); if (me !== turn) return; current = m; seen.add(id); drawMail(m); $('desk').classList.add('reading'); drawList(); if (matchMedia('(max-width: 800px)').matches) $('reader').scrollIntoView({ block: 'start' }); hint(''); }
@@ -81,19 +88,45 @@ async function open(next, push = true) {
   const n = clean(next);
   if (!/^[a-z0-9](?:[a-z0-9]|[._-](?=[a-z0-9])){2,39}$/.test(n)) { hint('Use 3 to 40 letters, numbers, dots or dashes.', true); $('name').value = name; fit(); return; }
   if (n === name) { $('name').value = n; fit(); load(); return; }
-  const before = name; name = n; turn++; mails = []; seen = new Set(); unread = 0; title(); $('name').value = n; fit(); hint(''); closeMail();
+  const before = name; name = n; turn++; mails = []; $('find').value = ''; seen = new Set(); unread = 0; title(); $('name').value = n; fit(); hint(''); closeMail();
   const ok = await load(); if (name !== n) return;
   if (!ok && $('hint').textContent.includes('not available') && before) { const why = $('hint').textContent; await open(before, false); hint(why, true); return; }
-  keep.set('dabba-last', n); socket?.emit('watch', n);
+  keep.set('dabba-last', n); remember(n); socket?.emit('watch', n);
   if (push && location.pathname !== `/i/${n}`) history.pushState(null, '', `/i/${n}`);
 }
+/** The last few addresses, kept only in this browser. */
+function remember(n) {
+  let l = []; try { l = JSON.parse(keep.get('dabba-recent')) || []; } catch { /* start again */ }
+  l = [n, ...(Array.isArray(l) ? l : []).filter((x) => typeof x === 'string' && x !== n)].slice(0, 5); keep.set('dabba-recent', JSON.stringify(l));
+  const old = l.slice(1), box = $('recent'); box.hidden = !old.length;
+  box.replaceChildren(el('span', { text: 'Recent' }), ...old.map((x) => { const b = el('button', { type: 'button', class: 'chip', text: x }); b.addEventListener('click', () => open(x)); return b; }));
+}
+let sound = keep.get('dabba-sound') === '1', ac = null;
+const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => {}); } catch { ac = null; } };
+function ding() {
+  if (!sound) return; wake(); if (!ac || ac.state !== 'running') return;
+  [660, 880].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .13; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .3); });
+}
+const soundText = () => { $('sound').textContent = sound ? 'Sound is on' : 'Sound is off'; $('sound').setAttribute('aria-pressed', String(sound)); };
 async function fresh() { try { await open((await call('/random')).name); } catch (e) { hint(e.message, true); } }
 
 $('addr').addEventListener('submit', (e) => { e.preventDefault(); $('name').blur(); });
 $('name').addEventListener('input', fit);
+// "Choose your own name" puts the cursor in the address. While you type, the same button saves it.
+const HELP = 'Type any name, like rahul-test, then press Enter.', OWN = $('own').textContent;
+$('name').addEventListener('focus', () => { $('own').textContent = 'Use this name'; hint(HELP); });
+$('name').addEventListener('blur', () => { $('own').textContent = OWN; if ($('hint').textContent === HELP) hint(''); });
+$('own').addEventListener('pointerdown', (e) => e.preventDefault());      // keeps the cursor in the box until the click
+$('own').addEventListener('mousedown', (e) => e.preventDefault());
+$('own').addEventListener('click', () => { const i = $('name'); if (document.activeElement === i) i.blur(); else { i.focus(); i.select(); } });
 $('name').addEventListener('change', () => open($('name').value));
 $('copy').addEventListener('click', async () => { if (clean($('name').value) !== name) await open($('name').value); if (name) copy(`${name}@${DOMAIN}`, $('copy'), 'Copied'); });
 $('fresh').addEventListener('click', fresh);
+$('find').addEventListener('input', drawList);
+$('share').addEventListener('click', () => name && copy(`${location.origin}/i/${name}`, $('share'), 'Link copied'));
+$('refresh').addEventListener('click', async () => { const b = $('refresh'); b.disabled = true; b.textContent = (await load()) ? 'Up to date' : 'Refresh'; b.disabled = false; setTimeout(() => { b.textContent = 'Refresh'; }, 1400); });
+soundText(); $('sound').addEventListener('click', () => { sound = !sound; keep.set('dabba-sound', sound ? '1' : '0'); soundText(); ding(); });
+window.addEventListener('pointerdown', () => sound && wake(), { once: true });
 $('clear').addEventListener('click', async () => {
   const b = $('clear'); if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to delete all'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Delete all'; }, 3000); return; }
   try { await call(`/inbox/${name}`, 'DELETE'); mails = []; closeMail(); } catch (e) { hint(e.message, true); }
@@ -108,7 +141,7 @@ function connect() {
   socket.on('connect', () => { $('live').textContent = 'Live'; $('live').classList.add('on'); if (name) { socket.emit('watch', name); load(); } });
   const off = () => { $('live').textContent = 'Reconnecting'; $('live').classList.remove('on'); };
   socket.on('disconnect', off); socket.on('connect_error', off);
-  socket.on('mail', (m) => { if (mails.some((x) => x.id === m.id)) return; mails.unshift(m); if (document.hidden) { unread++; title(); } drawList(); });
+  socket.on('mail', (m) => { if (mails.some((x) => x.id === m.id)) return; mails.unshift(m); ding(); if (document.hidden) { unread++; title(); } drawList(); });
   socket.on('changed', load);
 }
 window.addEventListener('DOMContentLoaded', connect);

@@ -22,26 +22,75 @@
 <body data-domain="{{DOMAIN}}" data-hours="{{HOURS}}">
 <header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/docs">For developers</a><a href="/about">About</a></nav></header>
 <main>
-  <section class="letter" aria-label="Your address">
+  <section class="letter">
     <div class="to">
-      <label for="name">Your throwaway address</label>
+      <h1>A throwaway inbox for sign-ups, OTPs and tests</h1>
+      <label for="name">Your address</label>
       <form id="addr" autocomplete="off"><input id="name" name="name" maxlength="40" spellcheck="false" autocapitalize="none" autocorrect="off" aria-describedby="hint"><span class="at">@{{DOMAIN}}</span></form>
-      <div class="acts"><button id="copy" class="btn main" type="button">Copy address</button><button id="fresh" class="btn" type="button">New address</button></div>
+      <div class="acts"><button id="copy" class="btn main" type="button">Copy address</button><button id="own" class="btn" type="button">Choose your own name</button><button id="fresh" class="btn" type="button">New random address</button></div>
       <p id="hint" role="status"></p>
+      <div id="recent" class="recent" hidden><span>Recent</span></div>
     </div>
-    <div class="stamp" aria-hidden="true"><img src="/img/icon.svg" alt="" width="62" height="62"><span>{{HOURS}} hours</span></div>
-    <p class="warn">Inboxes are public. Anyone who types this address can read its mail, so never use it for an account you want to keep.</p>
+    <div class="art" aria-hidden="true"><img src="/img/dabba.svg" alt="" width="340" height="330"></div>
+    <p class="warn"><b>Inboxes are public.</b> Anyone who types this address can read its mail, so never use it for an account you want to keep.</p>
   </section>
-  <section class="desk" id="desk">
-    <div class="list">
-      <div class="listhead"><h1>Inbox</h1><span id="live" class="live">Connecting</span><button id="clear" class="link" type="button" hidden>Delete all</button></div>
-      <ul id="mails"></ul>
-      <div id="empty" class="empty"><h2>Waiting for mail</h2><p>Use the address above on any sign-up form. New mail shows up here by itself, usually within a few seconds.</p><p>Some websites refuse throwaway addresses.</p></div>
+
+  <section class="desk empty" id="desk" aria-label="Inbox">
+    <div class="bar">
+      <h2>Inbox <span id="count" class="count" hidden></span></h2><span id="live" class="live">Connecting</span>
+      <div class="tools"><input id="find" type="search" placeholder="Search mail" aria-label="Search mail" hidden><button id="refresh" class="link" type="button">Refresh</button><button id="sound" class="link" type="button" aria-pressed="false">Sound is off</button><button id="share" class="link" type="button">Copy inbox link</button><button id="clear" class="link" type="button" hidden>Delete all</button></div>
     </div>
-    <article id="reader" class="reader" tabindex="-1"><p class="none">Pick a mail to read it.</p></article>
+    <div class="list"><ul id="mails"></ul><p id="nofind" class="nofind" hidden>No mail matches your search.</p></div>
+    <div id="empty" class="waiting"><img src="/img/waiting.svg" alt="" width="220" height="150"><h3>Waiting for mail</h3><p>Use your address on any sign-up form. New mail shows up here by itself, usually within a few seconds.</p><p class="soft">Nothing after a few minutes? Some websites refuse throwaway addresses.</p></div>
+    <article id="reader" class="reader" tabindex="-1"></article>
   </section>
   <noscript><p class="warn">This page needs JavaScript. You can still read mail through the API: see For developers.</p></noscript>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><h3>Copy an address</h3><p>Take the random one, or choose your own name. There is nothing to sign up for.</p></li>
+      <li><h3>Use it anywhere</h3><p>Paste it into a sign-up form, or send your own app's mail to it.</p></li>
+      <li><h3>Read and forget</h3><p>Mail arrives live, with its OTP ready to copy. After {{HOURS}} hours it is gone.</p></li>
+    </ol>
+  </section>
 </main>
-<footer>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a>. Report abuse to <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a>.</footer>
+
+<section class="dev"><div class="wrap">
+  <div><h2>Read OTPs from your automated tests</h2><p>One request waits for the next mail and returns its code and links. No key and no sign-up.</p><a class="btn yellow" href="/docs">Read the docs</a></div>
+  <pre><code>GET /api/inbox/my-test/wait
+
+{
+  "subject": "Confirm your email address",
+  "code": "482913",
+  "links": ["https://yourapp.com/verify?t=abc"]
+}</code></pre>
+</div></section>
+
+<section class="more wrap">
+  <div class="checks">
+    <h2>What happens to each mail</h2>
+    <dl>
+      <dt>Text, design and headers</dt><dd class="yes">Kept for {{HOURS}} hours</dd>
+      <dt>OTP code and links</dt><dd class="yes">Picked out for you</dd>
+      <dt>Images and tracking pixels</dt><dd>Removed</dd>
+      <dt>Scripts and forms</dt><dd>Removed</dd>
+      <dt>Attached files</dt><dd>Listed by name, never saved</dd>
+    </dl>
+  </div>
+  <div class="faq">
+    <h2>Questions</h2>
+    <details><summary>Is my inbox private?</summary><p>No. There is no password, so anyone who knows or guesses the name can read it. Random addresses are hard to guess. Names like "rahul" are easy.</p></details>
+    <details><summary>Why did my mail not arrive?</summary><p>Check the spelling first. Many large websites block throwaway addresses, and some mail servers wait a few minutes before they try again.</p></details>
+    <details><summary>Why can't I open attachments?</summary><p>Anyone can send a file to any inbox here, including a virus. So files are never stored, and only their name and size are shown.</p></details>
+    <details><summary>Can I send or reply?</summary><p>No. Dabba Mail only receives, so nobody can use it to send spam.</p></details>
+    <details><summary>Can a deleted mail come back?</summary><p>No. Deleted means deleted, and that includes mail older than {{HOURS}} hours.</p></details>
+  </div>
+</section>
+<footer><div class="wrap">
+  <div><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><p>Throwaway inboxes for people who build and test websites.</p></div>
+  <nav aria-label="Footer"><a href="/">Inbox</a><a href="/docs">For developers</a><a href="/about">About and rules</a></nav>
+  <div><p>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a></p><p>Report abuse: <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a></p></div>
+</div></footer>
 </body>
 </html>
