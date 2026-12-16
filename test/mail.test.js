@@ -127,6 +127,38 @@ describe('attacks', () => {
   test('if storage fails, the sender is told to retry', async () => {
     const s = new MemoryStore(base); s.put = async () => { throw new Error('down'); }; const b = await start(s); await assert.rejects(b.send({}), /451/); await b.stop();
   });
+  test('HTML preview: source, design checks and dark background', async () => {
+    const html = '<!-- top --><style>p{color:#111}</style><p onclick="x()">Hi</p><img src="https://t.test/a.png"><img src="b" alt=""><script>1</script>';
+    await a.send({ to: `design@${D}`, text: undefined, html }); await a.send({ to: `design@${D}`, text: 'plain one', html: '<p>x</p>' }); await a.send({ to: `design@${D}`, text: 'no html' });
+    const [none, both, only] = (await a.get('/api/inbox/design'))[1].mails, at = (m) => `/api/inbox/design/${m.id}`;
+    const [, m] = await a.get(at(only)); assert.deepEqual(m.design, { bytes: html.length + 1, images: 2, imagesWithoutAlt: 1, hasText: false, cut: false });
+    assert.match(m.text, /Hi/); assert.equal(m.hasSource, true); assert.equal('source' in m, false); assert.equal('html' in m, false);
+    assert.equal((await a.get(at(both)))[1].design.hasText, true); assert.equal((await a.get(at(none)))[1].design, null);
+    const [st, src, r] = await a.get(`${at(only)}/source`); assert.equal(st, 200); assert.equal(src.html.trim(), html); assert.match(r.headers.get('content-type'), /json/); assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal((await a.get(`${at(none)}/source`))[0], 404);
+    const page = async (q) => (await fetch(`${a.url}${at(only)}/html${q}`, { headers: { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-origin' } })).text();
+    assert.match(await page(''), /background:#fff/); const dark = await page('?bg=dark'); assert.match(dark, /background:#17181c/); assert.doesNotMatch(dark, /<script|onclick|t\.test/);
+    const odd = await page('?bg=red}</style><script>'); assert.match(odd, /background:#fff/); assert.doesNotMatch(odd, /<script/);
+  });
+  test('the preview keeps colours and style rules, but nothing that loads', async () => {
+    await a.send({ to: `css@${D}`, html: `<html><head><style>@import "//e.test/x.css";.b{color:#0a0;background:url(//e.test/t.gif)}@media (prefers-color-scheme: dark){.b{color:#fff}}</style><style>i{top:0}<script>alert(1)</script></style></head><body bgcolor="#f4f4f4"><td class="b" style="background:#0b7a5b;background-image:url(//e.test/z.png)">x</td></body></html>` });
+    const id = (await a.get('/api/inbox/css'))[1].mails[0].id, page = async (q) => { const r = await fetch(`${a.url}/api/inbox/css/${id}/html${q}`, { headers: { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-origin' } }); return r.text(); };
+    const light = await page(''), dark = await page('?bg=dark'); assert.match(light, /class="b" style="background:#0b7a5b"/); assert.match(light, /background-color:#f4f4f4/); assert.match(light, /\.b\{color:#0a0/);
+    assert.match(light, /@media \(max-width:0px\)/); assert.match(dark, /@media \(min-width:0px\)/); assert.doesNotMatch(light, /e\.test|@import|<script|url\(/); assert.equal('css' in (await a.get(`/api/inbox/css/${id}`))[1], false);
+  });
+  test('very long HTML is cut and marked', async () => {
+    const big = await start(new MemoryStore({ ...base, maxMailBytes: 1e6 }), roomy, { ...base, maxMailBytes: 1e6 });
+    try { await big.send({ to: `big@${D}`, text: undefined, html: `<p>${'word '.repeat(60_000)}</p>` }); const id = (await big.get('/api/inbox/big'))[1].mails[0].id, [, d] = await big.get(`/api/inbox/big/${id}/source`); assert.equal(d.cut, true); assert.equal(d.html.length, 200_000); assert.equal(d.bytes, 300_008); } finally { await big.stop(); }
+  });
+  test('one page can watch up to 10 inboxes', async () => {
+    const s = io(a.url), got = []; await new Promise((r) => s.on('connect', r)); s.on('mail', (m, n) => got.push(n)); s.on('changed', (n) => got.push(`changed ${n}`));
+    s.emit('watch', [...Array.from({ length: 12 }, (_, i) => `multi-${i}`)]); await sleep(80);
+    for (const i of [0, 9, 10]) await a.send({ to: `multi-${i}@${D}` }); await fetch(`${a.url}/api/inbox/multi-0`, { method: 'DELETE', headers: { 'X-Dabba': '1' } }); await sleep(150);
+    assert.deepEqual(got, ['multi-0', 'multi-9', 'changed multi-0']);
+    for (const odd of [null, {}, [null, { a: 1 }, 'abuse'], 5]) s.emit('watch', odd); await sleep(80); await a.send({ to: `multi-9@${D}` }); await sleep(120); assert.equal(got.length, 3); s.close();
+    assert.equal((await a.get('/api/health'))[0], 200);
+  });
+  test('the new pages open', async () => { for (const p of ['/inboxes', '/playground', '/docs', '/about']) { const r = await fetch(a.url + p), t = await r.text(); assert.equal(r.status, 200); assert.doesNotMatch(t, /\{\{|style="/); assert.match(t, new RegExp(`href="${p}" aria-current="page"`)); } });
 });
 
 test('code detection', () => {

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>API playground: try Dabba Mail requests in your browser</title>
+<meta name="description" content="Pick a request, send it, and see the status, time and answer. Copy the same request as a curl command.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dabba Mail">
+<meta property="og:title" content="API playground: try Dabba Mail requests in your browser">
+<meta property="og:description" content="Pick a request, send it, and see the status, time and answer. Copy the same request as a curl command.">
+<meta property="og:url" content="{{URL}}/playground">
+<meta property="og:image" content="{{URL}}/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#cfe3f1">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script type="module" src="/js/playground.js"></script>
+</head>
+<body data-domain="{{DOMAIN}}" data-hours="{{HOURS}}">
+<header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/inboxes">My inboxes</a><a href="/playground" aria-current="page">Playground</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<main class="play">
+  <h1>API playground</h1>
+  <p>These are real requests to this site, so deleting really deletes.</p>
+  <div class="bench">
+    <form id="form" autocomplete="off" novalidate>
+      <label for="what">Request</label><select id="what"></select>
+      <p id="about" class="about"></p>
+      <div id="fields"></div>
+      <div class="acts"><button id="send" class="btn main" type="submit">Send request</button><button id="stop" class="btn" type="button" hidden>Stop</button></div>
+    </form>
+    <section aria-label="Request and answer">
+      <div class="paper"><div class="pbar"><b>Request</b><button id="copycurl" class="link" type="button">Copy curl</button></div><pre><code id="curl"></code></pre></div>
+      <div class="paper"><div class="pbar"><b>Answer</b><span id="status" role="status">Not sent yet</span><button id="copyout" class="link" type="button" hidden>Copy answer</button></div><pre id="outbox" tabindex="0"><code id="out">Press Send request to see the answer here.</code></pre></div>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap">
+  <div><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><p>Throwaway inboxes for people who build and test websites.</p></div>
+  <nav aria-label="Footer"><a href="/">Inbox</a><a href="/inboxes">My inboxes</a><a href="/playground">API playground</a><a href="/docs">Docs</a><a href="/about">About and rules</a></nav>
+  <div><p>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a></p><p>Report abuse: <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a></p></div>
+</div></footer>
+</body>
+</html>

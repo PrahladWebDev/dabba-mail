@@ -73,18 +73,54 @@ function trustBox(s) {
   const [head, why] = TRUST[s.status](s.domain);
   return el('div', { class: `trust ${s.status}`, role: 'note' }, el('b', { text: head }), el('span', { text: why }), el('small', { text: `SPF ${s.spf}, DKIM ${s.dkim}, DMARC ${s.dmarc}` }));
 }
+const view = { phone: matchMedia('(max-width: 800px)').matches, dark: false };       // kept while you go from mail to mail
+/** Two buttons of which one is on. */
+function choice(label, options, on, pick) {
+  const bs = options.map((t, i) => { const b = el('button', { type: 'button', 'aria-pressed': String(i === on), text: t }); b.addEventListener('click', () => { bs.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); pick(i); }); return b; });
+  return el('div', { class: 'choice', role: 'group', 'aria-label': label }, ...bs);
+}
+function designChecks(d) {
+  if (!d) return null;
+  const big = d.bytes > 102 * 1024, near = !big && d.bytes > 90 * 1024, s = size(d.bytes);
+  const rows = [
+    [!big && !near, big ? `HTML is ${s}. Gmail cuts off mails above about 102 KB.` : near ? `HTML is ${s}, close to the 102 KB where Gmail cuts mails off.` : `HTML is ${s}, below the 102 KB where Gmail cuts mails off.`],
+    d.images ? [!d.imagesWithoutAlt, d.imagesWithoutAlt ? `${d.imagesWithoutAlt} of ${d.images} ${d.images === 1 ? 'image has' : 'images have'} no alt text.` : d.images === 1 ? 'The image has alt text.' : `All ${d.images} images have alt text.`] : null,
+    [d.hasText, d.hasText ? 'Has a plain text version.' : 'No plain text version. Some mail apps and spam filters expect one.']
+  ].filter(Boolean);
+  return el('ul', { class: 'checklist', 'aria-label': 'Design checks' }, ...rows.map(([ok, t]) => el('li', { class: ok ? 'pass' : 'warn' }, el('b', { text: ok ? 'OK' : 'Check' }), t)));
+}
+function designView(m) {
+  const src = () => `/api/inbox/${name}/${m.id}/html${view.dark ? '?bg=dark' : ''}`;
+  const frame = el('iframe', { title: 'Original mail', sandbox: 'allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer', src: src() }), hold = el('div', { class: `preview${view.phone ? ' phone' : ''}` }, frame);
+  return el('div', {}, el('div', { class: 'choices' },
+    choice('Width', ['Desktop', 'Phone'], Number(view.phone), (i) => { view.phone = i === 1; hold.classList.toggle('phone', view.phone); }),
+    choice('Background', ['Light', 'Dark'], Number(view.dark), (i) => { view.dark = i === 1; frame.src = src(); })), designChecks(m.design), hold,
+  el('p', { class: 'note', text: 'Images are hidden, because loading them tells the sender you opened the mail. Forms and scripts are removed. This is your browser\'s view, so Gmail and Outlook can look different. Check where a link goes before you open it.' }));
+}
+function sourceView(m) {
+  const code = el('code', { text: 'Loading the HTML' }), c = el('button', { class: 'btn small', type: 'button', text: 'Copy HTML' }), info = el('span', { class: 'note' }); c.disabled = true;
+  call(`/inbox/${name}/${m.id}/source`).then((d) => {
+    info.textContent = d.cut ? `${size(d.bytes)} in total. Only the first part is shown.` : size(d.bytes); c.disabled = false; c.addEventListener('click', () => copy(d.html, c, 'Copied'));
+    if (d.html.length > 60_000) { code.textContent = d.html; return; }                     // colouring a huge mail would be slow
+    code.textContent = ''; let at = 0;
+    for (const t of d.html.matchAll(/<!--[\s\S]*?-->|<\/?[a-zA-Z][^>]*>/g)) { code.append(d.html.slice(at, t.index), el('span', { class: t[0].startsWith('<!--') ? 'cm' : 'tg', text: t[0] })); at = t.index + t[0].length; }
+    code.append(d.html.slice(at));
+  }).catch((e) => { code.textContent = e.message; });
+  return el('div', {}, el('div', { class: 'choices' }, c, info), el('pre', { class: 'source', tabindex: '0' }, code));
+}
 function drawMail(m) {
-  const r = $('reader'), view = el('div'), tabs = el('div', { class: 'tabs', role: 'tablist' });
+  const r = $('reader'), pane = el('div'), tabs = el('div', { class: 'tabs', role: 'tablist' });
   const back = el('button', { class: 'link back', type: 'button', text: 'Back to inbox' }); back.addEventListener('click', closeMail);
   const show = {
     Text: () => m.text.trim() ? textView(m.text) : el('p', { class: 'note', text: 'This mail has no text.' }),
-    Original: () => el('div', {}, el('p', { class: 'note', text: 'Images, forms and scripts are removed. Check where a link goes before you open it.' }), el('iframe', { title: 'Original mail', sandbox: 'allow-popups allow-popups-to-escape-sandbox', referrerpolicy: 'no-referrer', src: `/api/inbox/${name}/${m.id}/html` })),
+    Original: () => designView(m),
+    HTML: () => sourceView(m),
     Links: () => el('ul', { class: 'links' }, ...m.links.map((u) => { const c = el('button', { class: 'btn small', type: 'button', text: 'Copy' }); c.addEventListener('click', () => copy(u, c, 'Copied')); return el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener noreferrer nofollow', text: u }), c); })),
     Headers: () => el('div', { class: 'body raw', text: m.headers || 'No headers.' })
   };
-  const buttons = Object.keys(show).filter((k) => (k !== 'Original' || m.hasHtml) && (k !== 'Links' || m.links.length)).map((k) => {
+  const buttons = Object.keys(show).filter((k) => (k !== 'Original' || m.hasHtml) && (k !== 'HTML' || m.hasSource) && (k !== 'Links' || m.links.length)).map((k) => {
     const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', text: k === 'Links' ? `Links (${m.links.length})` : k });
-    b.addEventListener('click', () => { buttons.forEach((x) => x.setAttribute('aria-selected', String(x === b))); view.replaceChildren(show[k]()); }); return b;
+    b.addEventListener('click', () => { buttons.forEach((x) => x.setAttribute('aria-selected', String(x === b))); pane.replaceChildren(show[k]()); }); return b;
   });
   const del = el('button', { class: 'link', type: 'button', text: 'Delete' });
   del.addEventListener('click', async () => { del.disabled = true; try { await call(`/inbox/${name}/${m.id}`, 'DELETE'); } catch (e) { if (e.status !== 404) { hint(e.message, true); del.disabled = false; return; } } mails = mails.filter((x) => x.id !== m.id); closeMail(); });
@@ -93,7 +129,7 @@ function drawMail(m) {
   if (m.code) { const c = el('button', { class: 'btn', type: 'button', text: 'Copy code' }); c.addEventListener('click', () => copy(m.code, c, 'Copied')); otp = el('div', { class: 'otp' }, el('span', { text: 'Your code' }), el('b', { text: m.code }), c); }
   const left = Math.max(0, m.expiresAt - Date.now()), hrs = Math.ceil(left / 3_600_000), rest = hrs >= 48 ? `${Math.round(hrs / 24)} days` : `${hrs} ${hrs === 1 ? 'hour' : 'hours'}`;
   r.replaceChildren(back, el('h2', { text: m.subject }), el('p', { class: 'meta' }, el('span', { class: `face ${tint(m.from.address)}`, 'aria-hidden': 'true', text: [...(m.from.name || m.from.address).replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase() }), el('b', { text: m.from.name || m.from.address }), m.from.name ? ` ${m.from.address}` : ''),
-    el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${rest}.` }), ...[trustBox(m.sender), otp].filter(Boolean), tabs, view,
+    el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${rest}.` }), ...[trustBox(m.sender), otp].filter(Boolean), tabs, pane,
     ...(m.files.length ? [el('ul', { class: 'files' }, ...m.files.map((f) => el('li', {}, el('b', { text: f.name }), ` ${size(f.size)}`)), el('li', { class: 'note', text: 'Files are never saved here, because anyone could send a virus. Use your real inbox if you need them.' }))] : []));
   buttons[0].click();
 }
@@ -148,6 +184,11 @@ $('copy').addEventListener('click', async () => { if (clean($('name').value) !==
 $('fresh').addEventListener('click', fresh);
 $('find').addEventListener('input', drawList);
 $('share').addEventListener('click', () => name && copy(`${location.origin}/i/${name}`, $('share'), 'Link copied'));
+$('save').addEventListener('click', () => {
+  const b = $('save'); let l = []; try { l = JSON.parse(keep.get('dabba-boxes')) || []; } catch { /* start again */ } if (!Array.isArray(l)) l = [];
+  const has = l.some((x) => x?.n === name); if (!has && l.length < 10 && name) keep.set('dabba-boxes', JSON.stringify([...l, { n: name, label: '' }]));
+  b.textContent = has ? 'Already in My inboxes' : l.length >= 10 ? 'My inboxes is full' : 'Added to My inboxes'; setTimeout(() => { b.textContent = 'Add to My inboxes'; }, 1800);
+});
 $('refresh').addEventListener('click', async () => { const b = $('refresh'); b.disabled = true; b.textContent = (await load()) ? 'Up to date' : 'Refresh'; b.disabled = false; setTimeout(() => { b.textContent = 'Refresh'; }, 1400); });
 soundText(); $('sound').addEventListener('click', () => { sound = !sound; keep.set('dabba-sound', sound ? '1' : '0'); soundText(); ding(); });
 window.addEventListener('pointerdown', () => sound && wake(), { once: true });

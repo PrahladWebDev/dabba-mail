@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My inboxes: watch up to 10 throwaway addresses at once</title>
+<meta name="description" content="Test sign-ups as several people at the same time. Each inbox has its own address, mail count and newest OTP, updated live.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dabba Mail">
+<meta property="og:title" content="My inboxes: watch up to 10 throwaway addresses at once">
+<meta property="og:description" content="Test sign-ups as several people at the same time. Each inbox has its own address, mail count and newest OTP, updated live.">
+<meta property="og:url" content="{{URL}}/inboxes">
+<meta property="og:image" content="{{URL}}/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#cfe3f1">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/style.css">
+<script src="/socket.io/socket.io.min.js" defer></script>
+<script type="module" src="/js/inboxes.js"></script>
+</head>
+<body data-domain="{{DOMAIN}}" data-hours="{{HOURS}}">
+<header class="top"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><nav><a href="/inboxes" aria-current="page">My inboxes</a><a href="/playground">Playground</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<main class="boxes">
+  <div class="boxhead"><div><h1>My inboxes</h1><p>Watch up to 10 addresses together, for example an admin, a user and a guest.</p></div><span id="live" class="live dark">Connecting</span></div>
+  <form id="add" class="addbox" autocomplete="off"><label for="own">Name</label><input id="own" maxlength="40" placeholder="like shop-admin" spellcheck="false" autocapitalize="none"><button class="btn" type="submit">Add this name</button><button id="rand" class="btn main" type="button">Add a random one</button></form>
+  <p id="say" class="say" role="status"></p>
+  <div id="none" class="nobox" hidden><img src="/img/waiting.svg" alt="" width="220" height="150"><h2>No inboxes here yet</h2><p>Add one above, or start with three that are ready for testing.</p><button id="trio" class="btn main" type="button">Make admin, user and guest</button></div>
+  <ul id="grid" class="grid"></ul>
+  <p class="tiny">This list is saved only in this browser. Inboxes are public, so anyone who knows a name can read its mail.</p>
+</main>
+<footer><div class="wrap">
+  <div><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="34" height="34">Dabba Mail</a><p>Throwaway inboxes for people who build and test websites.</p></div>
+  <nav aria-label="Footer"><a href="/">Inbox</a><a href="/inboxes">My inboxes</a><a href="/playground">API playground</a><a href="/docs">Docs</a><a href="/about">About and rules</a></nav>
+  <div><p>Built by <a href="https://prahladsingh.in" rel="noopener">Prahlad Singh</a></p><p>Report abuse: <a href="mailto:abuse@{{DOMAIN}}">abuse@{{DOMAIN}}</a></p></div>
+</div></footer>
+</body>
+</html>
