@@ -20,6 +20,7 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^8.3.1",
     "ioredis": "^6.2.0",
+    "mailauth": "^8.2.1",
     "mailparser": "^3.15.5",
     "sanitize-html": "^2.18.2",
     "smtp-server": "^3.21.12",

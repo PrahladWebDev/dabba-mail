@@ -15,7 +15,7 @@ const D = 'box.test', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const base = { ...readConfig({ MAIL_DOMAINS: D, PUBLIC_URL: 'https://box.test' }), maxMailBytes: 200_000, maxPerInbox: 5 };
 const roomy = { api: 1e6, mailPerIp: 1e6, mailPerBox: 1e6, connPerIp: 1000 };
 async function start(store, limits = roomy, config = base) {
-  const web = createWeb({ config, store, limits }), smtp = createSmtp({ config, store, onMail: web.onMail, limits });
+  const web = createWeb({ config, store, limits }), smtp = createSmtp({ config, store, onMail: web.onMail, limits, resolve: async () => { throw Object.assign(new Error('x'), { code: 'ENOTFOUND' }); } });
   await new Promise((r) => web.server.listen(0, '127.0.0.1', r)); await new Promise((r) => smtp.listen(0, '127.0.0.1', r));
   const port = smtp.server.address().port, url = `http://127.0.0.1:${web.server.address().port}`;
   return { store, port, url, send: (m) => nodemailer.createTransport({ host: '127.0.0.1', port, ignoreTLS: true }).sendMail({ from: 'a@sender.test', to: `rahul@${D}`, subject: 's', text: 't', ...m }),
@@ -41,7 +41,7 @@ for (const kind of redisPort ? ['memory', 'redis'] : ['memory']) describe(`with 
     await a.send({ to: `RAHUL+shop@${D.toUpperCase()}`, subject: 'Verify', text: 'Your code is 482913', attachments: [{ filename: 'a.pdf', content: 'x' }] });
     assert.equal((await live).code, '482913'); s.close();
     const [, list] = await a.get('/api/inbox/rahul'); assert.equal(list.mails.length, 1);
-    const [, m] = await a.get(`/api/inbox/rahul/${list.mails[0].id}`); assert.equal(m.files[0].name, 'a.pdf'); assert.match(m.headers, /Subject: Verify/i);
+    const [, m] = await a.get(`/api/inbox/rahul/${list.mails[0].id}`); assert.equal(m.files[0].name, 'a.pdf'); assert.equal(m.sender.status, 'unverified'); assert.equal(list.mails[0].sender, 'unverified'); assert.match(m.headers, /Subject: Verify/i);
     assert.equal((await a.get(`/api/inbox/someone/${m.id}`))[0], 404);
     assert.equal((await a.get(`/api/inbox/rahul/${m.id}`, { method: 'DELETE' }))[0], 400);
     assert.equal((await a.get(`/api/inbox/rahul/${m.id}`, { method: 'DELETE', headers: { 'x-dabba': '1' } }))[0], 200);

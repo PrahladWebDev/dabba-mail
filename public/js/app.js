@@ -34,7 +34,7 @@ function drawList() {
   $('mails').replaceChildren(...shown.map((m) => {
     const who = m.from.name || m.from.address;
     const b = el('button', { class: `mail${seen.has(m.id) ? '' : ' new'}`, type: 'button', 'aria-current': String(current?.id === m.id) },
-      el('span', { class: `face ${tint(m.from.address)}`, 'aria-hidden': 'true', text: [...who.replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase() }), el('span', { class: 'who', text: who }), el('span', { class: 'when', text: when(m.at) }), el('span', { class: 'sub', text: m.subject }),
+      el('span', { class: `face ${tint(m.from.address)}`, 'aria-hidden': 'true', text: [...who.replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase() }), el('span', { class: 'who', text: who }), el('span', { class: 'when', text: when(m.at) }), el('span', { class: 'sub', text: m.subject }), m.sender === 'fake' ? el('span', { class: 'fake-tag', text: 'Possible fake sender' }) : null,
       m.code ? el('span', { class: 'code', text: m.code }) : el('span', { class: 'pre', text: m.preview }));
     b.addEventListener('click', () => read(m.id)); return el('li', {}, b);
   }));
@@ -61,6 +61,18 @@ function textView(text) {
   const [fresh, old] = splitReply(text); if (!old) return linked(text);
   return el('div', {}, linked(fresh), el('details', { class: 'older' }, el('summary', { text: 'Show earlier messages' }), linked(old)));
 }
+/** Says whether the mail really came from the domain it shows. Mails saved before this feature have no result. */
+const TRUST = {
+  verified: (d) => ['Sender verified', `This mail really came from ${d}. That does not prove the sender is honest.`],
+  unverified: (d) => ['Sender not verified', `There is no proof that ${d || 'this sender'} sent this mail. Be careful with its links.`],
+  fake: (d) => ['Possible fake sender', `This mail says it is from ${d}, but that domain's own rules say not to trust it. Do not open its links.`],
+  unknown: (d) => ['Sender not checked', `We could not finish checking ${d || 'this sender'}. Be careful with its links.`]
+};
+function trustBox(s) {
+  if (!s || !Object.hasOwn(TRUST, s.status)) return null;
+  const [head, why] = TRUST[s.status](s.domain);
+  return el('div', { class: `trust ${s.status}`, role: 'note' }, el('b', { text: head }), el('span', { text: why }), el('small', { text: `SPF ${s.spf}, DKIM ${s.dkim}, DMARC ${s.dmarc}` }));
+}
 function drawMail(m) {
   const r = $('reader'), view = el('div'), tabs = el('div', { class: 'tabs', role: 'tablist' });
   const back = el('button', { class: 'link back', type: 'button', text: 'Back to inbox' }); back.addEventListener('click', closeMail);
@@ -81,7 +93,7 @@ function drawMail(m) {
   if (m.code) { const c = el('button', { class: 'btn', type: 'button', text: 'Copy code' }); c.addEventListener('click', () => copy(m.code, c, 'Copied')); otp = el('div', { class: 'otp' }, el('span', { text: 'Your code' }), el('b', { text: m.code }), c); }
   const left = Math.max(0, m.expiresAt - Date.now()), hrs = Math.ceil(left / 3_600_000), rest = hrs >= 48 ? `${Math.round(hrs / 24)} days` : `${hrs} ${hrs === 1 ? 'hour' : 'hours'}`;
   r.replaceChildren(back, el('h2', { text: m.subject }), el('p', { class: 'meta' }, el('span', { class: `face ${tint(m.from.address)}`, 'aria-hidden': 'true', text: [...(m.from.name || m.from.address).replace(/[^\p{L}\p{N}]/gu, '') || '?'][0].toUpperCase() }), el('b', { text: m.from.name || m.from.address }), m.from.name ? ` ${m.from.address}` : ''),
-    el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${rest}.` }), ...(otp ? [otp] : []), tabs, view,
+    el('p', { class: 'meta', text: `${new Date(m.at).toLocaleString()}. Deletes itself in ${rest}.` }), ...[trustBox(m.sender), otp].filter(Boolean), tabs, view,
     ...(m.files.length ? [el('ul', { class: 'files' }, ...m.files.map((f) => el('li', {}, el('b', { text: f.name }), ` ${size(f.size)}`)), el('li', { class: 'note', text: 'Files are never saved here, because anyone could send a virus. Use your real inbox if you need them.' }))] : []));
   buttons[0].click();
 }

@@ -45,6 +45,17 @@
   await page.getByLabel('Code').fill(mail.code);
 });</code></pre>
 <p>Use a new random address in every test, so old mail never gets in the way.</p>
+<h2>Check your own email setup</h2>
+<p>Send a mail from your app to any inbox here, then read <code>sender</code> in the reply. It shows whether your domain passes SPF, DKIM and DMARC:</p>
+<pre><code>"sender": {
+  "status": "verified",
+  "domain": "yourapp.com",
+  "spf": "pass",
+  "dkim": "pass",
+  "dmarc": "pass",
+  "policy": "reject"
+}</code></pre>
+<p><code>status</code> is <code>verified</code>, <code>unverified</code>, <code>fake</code> (your DMARC policy says to reject or quarantine the mail) or <code>unknown</code> (the check could not finish). In the mail list, <code>sender</code> is only this status.</p>
 <h2>All requests</h2>
 <div class="scroll"><table>
 <tr><th>Request</th><th>What it does</th></tr>
