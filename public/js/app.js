@@ -133,7 +133,7 @@ function drawMail(m) {
     ...(m.files.length ? [el('ul', { class: 'files' }, ...m.files.map((f) => el('li', {}, el('b', { text: f.name }), ` ${size(f.size)}`)), el('li', { class: 'note', text: 'Files are never saved here, because anyone could send a virus. Use your real inbox if you need them.' }))] : []));
   buttons[0].click();
 }
-function closeMail() { current = null; $('desk').classList.remove('reading'); $('reader').replaceChildren(el('div', { class: 'none' }, el('img', { src: '/img/waiting.svg', alt: '', width: '220', height: '150' }), el('p', { text: 'Pick a mail to read it.' }))); drawList(); }
+function closeMail() { current = null; $('desk').classList.remove('reading'); $('reader').replaceChildren(el('div', { class: 'none' }, el('img', { class: 'day', src: '/img/waiting.svg', alt: '', width: '220', height: '150' }), el('img', { class: 'night', loading: 'lazy', src: '/img/waiting-dark.svg', alt: '', width: '220', height: '150' }), el('p', { text: 'Pick a mail to read it.' }))); drawList(); }
 async function read(id) {
   const me = ++turn;
   try { const m = await call(`/inbox/${name}/${id}`); if (me !== turn) return; current = m; seen.add(id); drawMail(m); $('desk').classList.add('reading'); drawList(); if (matchMedia('(max-width: 800px)').matches) $('reader').scrollIntoView({ block: 'start' }); hint(''); }
