@@ -140,6 +140,14 @@ describe('attacks', () => {
     assert.match(await page(''), /background:#fff/); const dark = await page('?bg=dark'); assert.match(dark, /background:#17181c/); assert.doesNotMatch(dark, /<script|onclick|t\.test/);
     const odd = await page('?bg=red}</style><script>'); assert.match(odd, /background:#fff/); assert.doesNotMatch(odd, /<script/);
   });
+  test('the phone app gets the cleaned design as JSON, never as a page', async () => {
+    const html = '<style>p{color:#111}</style><p onclick="x()">Hi</p><img src="https://t.test/a.png"><script>1</script>';
+    await a.send({ to: `app@${D}`, text: undefined, html }); await a.send({ to: `app@${D}`, text: 'no html' });
+    const [plain, rich] = (await a.get('/api/inbox/app'))[1].mails, at = (m) => `/api/inbox/app/${m.id}/design`;
+    const [st, d, r] = await a.get(at(rich)); assert.equal(st, 200); assert.match(r.headers.get('content-type'), /json/); assert.equal(r.headers.get('cache-control'), 'no-store');
+    assert.match(d.html, /Hi/); assert.doesNotMatch(d.html, /<script|onclick|t\.test/); assert.match(d.css, /p\{color:#111\}/);
+    assert.equal((await a.get(at(plain)))[0], 404);
+  });
   test('the preview keeps colours and style rules, but nothing that loads', async () => {
     await a.send({ to: `css@${D}`, html: `<html><head><style>@import "//e.test/x.css";.b{color:#0a0;background:url(//e.test/t.gif)}@media (prefers-color-scheme: dark){.b{color:#fff}}</style><style>i{top:0}<script>alert(1)</script></style></head><body bgcolor="#f4f4f4"><td class="b" style="background:#0b7a5b;background-image:url(//e.test/z.png)">x</td></body></html>` });
     const id = (await a.get('/api/inbox/css'))[1].mails[0].id, page = async (q) => { const r = await fetch(`${a.url}/api/inbox/css/${id}/html${q}`, { headers: { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-origin' } }); return r.text(); };
