@@ -48,3 +48,7 @@ npm run admin -- block from spam-domain.com
 **What it cannot do:** hide that the domain is disposable, stop a large DDoS, or keep an inbox private.
 
 Font: Anek Latin by Ek Type, SIL Open Font License (`public/fonts`).
+
+## Phone app
+
+The Android/iOS app (Expo) lives in [`mobile/`](mobile/). It uses the same `/api` as the website. See [`mobile/README.md`](mobile/README.md) to run and build it.

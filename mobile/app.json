@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Dabba Mail",
+    "slug": "dabba-mail",
+    "scheme": "dabbamail",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#cfe3f1",
+    "ios": {
+      "bundleIdentifier": "in.prahladsingh.dabbamail",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "in.prahladsingh.dabbamail",
+      "adaptiveIcon": {
+        "backgroundColor": "#cfe3f1",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#cfe3f1",
+          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#0d1524" }
+        }
+      ]
+    ]
+  }
+}
