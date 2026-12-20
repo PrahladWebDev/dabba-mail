@@ -31,9 +31,18 @@
           "imageWidth": 180,
           "resizeMode": "contain",
           "backgroundColor": "#cfe3f1",
-          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#0d1524" }
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0d1524"
+          }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6a091e9f-e9c2-418c-99c7-e73f4e369b7f"
+      }
+    }
   }
 }
